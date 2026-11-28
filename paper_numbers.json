@@ -1,0 +1,723 @@
+{
+ "_doc": "Every checked number of the paper as printed (eurosp2027.tex, 2026-11-28), keyed by LaTeX label (tab:, fig:) or by the section that prints it in prose (text:). verify.py computes the same keys into results.json and compares them value by value. Tables are parsed from the LaTeX source; in-text numbers are quoted from the sentence that prints them (_quote fields).",
+ "_elements": {
+  "tab:corpus": "Table 3: Corpus, certified class, extraction ablation",
+  "tab:dablation": "Table 4: Degree-cut ablation",
+  "tab:compare": "Table 6: Detection results",
+  "fig:pr": "Figure 4: Precision-recall",
+  "tab:crawlrecog": "Table 7: Recognition of in-the-wild findings",
+  "fig:repairfunnel": "Figure 5: Repair funnel",
+  "tab:budget": "Table 8: Step-budget ablation",
+  "tab:sens": "Table 9: Validation parameters",
+  "tab:cve": "Table 10: CVE corpus",
+  "text:corpus": "Text: Cross-ecosystem measurement and Extraction front-end",
+  "text:recertification": "Text: The linear/polynomial cut",
+  "text:dablation": "Text: degree cut, Sections 3 and 4",
+  "text:compare": "Text: Tool comparison",
+  "text:oracle": "Text: Tool comparison, oracle re-run",
+  "text:budget": "Text: Parameter sensitivity, step budget",
+  "text:sens": "Text: Parameter sensitivity, validation",
+  "text:cve": "Text: Real-world CVE validation"
+ },
+ "tab:corpus": {
+  "PyPI AST": {
+   "Packages (ok)": "996",
+   "Regex sites": "17,916",
+   "Distinct regexes": "7,510",
+   "Parsed OK (%)": "99.97",
+   "Pkgs w/ super-lin.": "182",
+   "linear": "5,142",
+   "polynomial": "445",
+   "exponential": "24",
+   "counting": "16",
+   "no candidate": "1,879",
+   "unparsed": "4",
+   "not-a-regex": "0",
+   "super-linear (%)": "6.25"
+  },
+  "npm heur.": {
+   "Packages (ok)": "1,000",
+   "Regex sites": "51,095",
+   "Distinct regexes": "7,264",
+   "Parsed OK (%)": "99.60",
+   "Pkgs w/ super-lin.": "72",
+   "linear": "2,115",
+   "polynomial": "129",
+   "exponential": "24",
+   "counting": "9",
+   "no candidate": "4,942",
+   "unparsed": "0",
+   "not-a-regex": "45",
+   "super-linear (%)": "2.12"
+  },
+  "npm AST": {
+   "Packages (ok)": "1,000",
+   "Regex sites": "41,567",
+   "Distinct regexes": "7,005",
+   "Parsed OK (%)": "99.89",
+   "Pkgs w/ super-lin.": "68",
+   "linear": "2,015",
+   "polynomial": "122",
+   "exponential": "25",
+   "counting": "9",
+   "no candidate": "4,820",
+   "unparsed": "0",
+   "not-a-regex": "14",
+   "super-linear (%)": "2.10"
+  },
+  "npm Δ": {
+   "Packages (ok)": "0",
+   "Regex sites": "-9,528",
+   "Distinct regexes": "-259",
+   "Parsed OK (%)": "+0.29",
+   "Pkgs w/ super-lin.": "-4",
+   "linear": "-100",
+   "polynomial": "-7",
+   "exponential": "+1",
+   "counting": "0",
+   "no candidate": "-122",
+   "unparsed": "0",
+   "not-a-regex": "-31",
+   "super-linear (%)": "-0.02"
+  },
+  "Maven heur.": {
+   "Packages (ok)": "937",
+   "Regex sites": "7,778",
+   "Distinct regexes": "3,280",
+   "Parsed OK (%)": "98.38",
+   "Pkgs w/ super-lin.": "78",
+   "linear": "1,590",
+   "polynomial": "200",
+   "exponential": "7",
+   "counting": "3",
+   "no candidate": "1,412",
+   "unparsed": "0",
+   "not-a-regex": "68",
+   "super-linear (%)": "6.44"
+  },
+  "Maven AST": {
+   "Packages (ok)": "936",
+   "Regex sites": "6,724",
+   "Distinct regexes": "2,758",
+   "Parsed OK (%)": "98.17",
+   "Pkgs w/ super-lin.": "78",
+   "linear": "1,553",
+   "polynomial": "201",
+   "exponential": "7",
+   "counting": "3",
+   "no candidate": "928",
+   "unparsed": "0",
+   "not-a-regex": "66",
+   "super-linear (%)": "7.73"
+  },
+  "Maven Δ": {
+   "Packages (ok)": "-1",
+   "Regex sites": "-1,054",
+   "Distinct regexes": "-522",
+   "Parsed OK (%)": "-0.21",
+   "Pkgs w/ super-lin.": "0",
+   "linear": "-37",
+   "polynomial": "+1",
+   "exponential": "0",
+   "counting": "0",
+   "no candidate": "-484",
+   "unparsed": "0",
+   "not-a-regex": "-2",
+   "super-linear (%)": "+1.29"
+  },
+  "Go heur.": {
+   "Packages (ok)": "999",
+   "Regex sites": "2,024",
+   "Distinct regexes": "1,506",
+   "Parsed OK (%)": "98.07",
+   "Pkgs w/ super-lin.": "58",
+   "linear": "1,055",
+   "polynomial": "82",
+   "exponential": "7",
+   "counting": "4",
+   "no candidate": "333",
+   "unparsed": "0",
+   "not-a-regex": "25",
+   "super-linear (%)": "6.01"
+  },
+  "Go AST": {
+   "Packages (ok)": "999",
+   "Regex sites": "1,753",
+   "Distinct regexes": "1,367",
+   "Parsed OK (%)": "100.00",
+   "Pkgs w/ super-lin.": "51",
+   "linear": "1,002",
+   "polynomial": "75",
+   "exponential": "5",
+   "counting": "3",
+   "no candidate": "282",
+   "unparsed": "0",
+   "not-a-regex": "0",
+   "super-linear (%)": "5.85"
+  },
+  "Go Δ": {
+   "Packages (ok)": "0",
+   "Regex sites": "-271",
+   "Distinct regexes": "-139",
+   "Parsed OK (%)": "+1.93",
+   "Pkgs w/ super-lin.": "-7",
+   "linear": "-53",
+   "polynomial": "-7",
+   "exponential": "-2",
+   "counting": "-1",
+   "no candidate": "-51",
+   "unparsed": "0",
+   "not-a-regex": "-25",
+   "super-linear (%)": "-0.16"
+  },
+  "crates heur.": {
+   "Packages (ok)": "960",
+   "Regex sites": "39",
+   "Distinct regexes": "29",
+   "Parsed OK (%)": "100.00",
+   "Pkgs w/ super-lin.": "2",
+   "linear": "20",
+   "polynomial": "2",
+   "exponential": "0",
+   "counting": "0",
+   "no candidate": "7",
+   "unparsed": "0",
+   "not-a-regex": "0",
+   "super-linear (%)": "6.90"
+  },
+  "Ruby heur.": {
+   "Packages (ok)": "997",
+   "Regex sites": "17,472",
+   "Distinct regexes": "11,513",
+   "Parsed OK (%)": "99.43",
+   "Pkgs w/ super-lin.": "148",
+   "linear": "5,298",
+   "polynomial": "454",
+   "exponential": "45",
+   "counting": "7",
+   "no candidate": "5,637",
+   "unparsed": "2",
+   "not-a-regex": "70",
+   "super-linear (%)": "4.36"
+  },
+  "Ruby AST": {
+   "Packages (ok)": "998",
+   "Regex sites": "25,032",
+   "Distinct regexes": "14,911",
+   "Parsed OK (%)": "99.56",
+   "Pkgs w/ super-lin.": "157",
+   "linear": "7,530",
+   "polynomial": "509",
+   "exponential": "121",
+   "counting": "7",
+   "no candidate": "6,650",
+   "unparsed": "4",
+   "not-a-regex": "90",
+   "super-linear (%)": "4.25"
+  },
+  "Ruby Δ": {
+   "Packages (ok)": "+1",
+   "Regex sites": "+7,560",
+   "Distinct regexes": "+3,398",
+   "Parsed OK (%)": "+0.13",
+   "Pkgs w/ super-lin.": "+9",
+   "linear": "+2,232",
+   "polynomial": "+55",
+   "exponential": "+76",
+   "counting": "0",
+   "no candidate": "+1,013",
+   "unparsed": "+2",
+   "not-a-regex": "+20",
+   "super-linear (%)": "-0.11"
+  },
+  "Packagist heur.": {
+   "Packages (ok)": "998",
+   "Regex sites": "8,639",
+   "Distinct regexes": "5,364",
+   "Parsed OK (%)": "99.56",
+   "Pkgs w/ super-lin.": "143",
+   "linear": "3,403",
+   "polynomial": "268",
+   "exponential": "47",
+   "counting": "8",
+   "no candidate": "1,610",
+   "unparsed": "4",
+   "not-a-regex": "24",
+   "super-linear (%)": "5.90"
+  },
+  "Packagist AST": {
+   "Packages (ok)": "998",
+   "Regex sites": "7,730",
+   "Distinct regexes": "4,786",
+   "Parsed OK (%)": "99.34",
+   "Pkgs w/ super-lin.": "117",
+   "linear": "3,009",
+   "polynomial": "224",
+   "exponential": "33",
+   "counting": "7",
+   "no candidate": "1,473",
+   "unparsed": "3",
+   "not-a-regex": "37",
+   "super-linear (%)": "5.42"
+  },
+  "Packagist Δ": {
+   "Packages (ok)": "0",
+   "Regex sites": "-909",
+   "Distinct regexes": "-578",
+   "Parsed OK (%)": "-0.22",
+   "Pkgs w/ super-lin.": "-26",
+   "linear": "-394",
+   "polynomial": "-44",
+   "exponential": "-14",
+   "counting": "-1",
+   "no candidate": "-137",
+   "unparsed": "-1",
+   "not-a-regex": "+13",
+   "super-linear (%)": "-0.48"
+  }
+ },
+ "text:corpus": {
+  "_quote": "'6{,}887 packages ... 104{,}963 regex sites ... 36{,}466 distinct'; 'two thirds'; 'roughly 10:1'",
+  "packages / regex sites / distinct regexes (heuristic arm, all ecosystems)": "6,887 / 104,963 / 36,466",
+  "npm mean regex sites per package": "51",
+  "date-fns regex sites": "37,822",
+  "Rust regex sites / distinct / super-linear": "39 / 29 / 2",
+  "distinct counting regexes, all ecosystems": "47",
+  "largest change of the super-linear rate between front-ends (points)": "1.29",
+  "npm not-a-regex heuristic -> AST (reduction)": "45 -> 14 (69%)",
+  "Ruby AST: more distinct patterns / exponentials heuristic -> AST": "29.5% / 45 -> 121",
+  "certified exponentials: Packagist / RubyGems / npm / PyPI / Maven (heuristic)": "47 / 45 / 24 / 24 / 7",
+  "polynomial : exponential (all ecosystems)": "10.3 : 1"
+ },
+ "text:recertification": {
+  "_quote": "'we re-certified all 1{,}729 distinct super-linear findings ... 98\\% remain super-linear (98\\% of the polynomials and 100\\% of the exponentials), and only 33 (1.9\\%) collapse to linear. Of the 154 exponential candidates, 141 stay exponential and the remaining 13 ...'",
+  "distinct super-linear findings": "1,729 (re-certified: 1,729)",
+  "remain super-linear (all / polynomials / exponentials)": "98% / 98% / 100%",
+  "collapse to linear": "33 (1.9%)",
+  "exponential candidates: stay exponential / become polynomial": "154: 141 / 13"
+ },
+ "tab:dablation": {
+  "1.0": [
+   "1,745",
+   "5,284",
+   "14",
+   "0.248",
+   "0.992",
+   "0.397"
+  ],
+  "1.1": [
+   "1,735",
+   "3,163",
+   "24",
+   "0.354",
+   "0.986",
+   "0.521"
+  ],
+  "1.2": [
+   "1,729",
+   "2,265",
+   "30",
+   "0.433",
+   "0.983",
+   "0.601"
+  ],
+  "1.3": [
+   "1,729",
+   "2,028",
+   "30",
+   "0.460",
+   "0.983",
+   "0.627"
+  ],
+  "1.4": [
+   "1,728",
+   "1,947",
+   "31",
+   "0.470",
+   "0.982",
+   "0.636"
+  ],
+  "1.5": [
+   "1,728",
+   "1,918",
+   "31",
+   "0.474",
+   "0.982",
+   "0.639"
+  ],
+  "1.6": [
+   "1,728",
+   "1,896",
+   "31",
+   "0.477",
+   "0.982",
+   "0.642"
+  ],
+  "1.7": [
+   "1,726",
+   "1,875",
+   "33",
+   "0.479",
+   "0.981",
+   "0.644"
+  ],
+  "1.8": [
+   "1,721",
+   "1,856",
+   "38",
+   "0.481",
+   "0.978",
+   "0.645"
+  ],
+  "1.9": [
+   "1,696",
+   "1,830",
+   "63",
+   "0.481",
+   "0.964",
+   "0.642"
+  ],
+  "2.0": [
+   "1,593",
+   "1,771",
+   "166",
+   "0.474",
+   "0.906",
+   "0.622"
+  ],
+  "2.5": [
+   "1,394",
+   "1,363",
+   "365",
+   "0.506",
+   "0.792",
+   "0.617"
+  ],
+  "3.0": [
+   "982",
+   "783",
+   "777",
+   "0.556",
+   "0.558",
+   "0.557"
+  ]
+ },
+ "text:dablation": {
+  "_quote": "'8{,}288 patterns'; '54\\% ... 41\\%'; '2.2\\%'; '0.017'",
+  "patterns carrying a degree": "8,288",
+  "share below 1.2 / at or above 1.8": "54% / 41%",
+  "share inside [1.3, 1.8)": "2.2%",
+  "F1 rise across [1.3, 1.8)": "0.017"
+ },
+ "tab:compare": {
+  "ReDoScope": {
+   "Cov.": "100.00%",
+   "cand TP": "1,729",
+   "cand FP": "2,028",
+   "cand FN": "30",
+   "cand TN": "8,630",
+   "cand Prec.": "0.460",
+   "cand Rec.": "0.983",
+   "cand F1": "0.627",
+   "nat TP": "1,628",
+   "nat FP": "117",
+   "nat FN": "131",
+   "nat TN": "10,541",
+   "nat Prec.": "0.933",
+   "nat Rec.": "0.926",
+   "nat F1": "0.929",
+   "naive F1": "0.929"
+  },
+  "regexploit": {
+   "Cov.": "100.00%",
+   "cand TP": "900",
+   "cand FP": "10",
+   "cand FN": "859",
+   "cand TN": "10,648",
+   "cand Prec.": "0.989",
+   "cand Rec.": "0.512",
+   "cand F1": "0.674",
+   "nat TP": "900",
+   "nat FP": "10",
+   "nat FN": "859",
+   "nat TN": "10,648",
+   "nat Prec.": "0.989",
+   "nat Rec.": "0.512",
+   "nat F1": "0.674",
+   "naive F1": "0.674"
+  },
+  "RENGAR": {
+   "Cov.": "94.66%",
+   "cand TP": "1,607",
+   "cand FP": "2,162",
+   "cand FN": "65",
+   "cand TN": "7,920",
+   "cand Prec.": "0.426",
+   "cand Rec.": "0.961",
+   "cand F1": "0.591",
+   "nat TP": "1,607",
+   "nat FP": "2,162",
+   "nat FN": "65",
+   "nat TN": "7,920",
+   "nat Prec.": "0.426",
+   "nat Rec.": "0.961",
+   "nat F1": "0.591",
+   "naive F1": "0.581"
+  },
+  "ReDoSHunter": {
+   "Cov.": "90.34%",
+   "cand TP": "1,201",
+   "cand FP": "7,471",
+   "cand FN": "0",
+   "cand TN": "2,546",
+   "cand Prec.": "0.138",
+   "cand Rec.": "1.000",
+   "cand F1": "0.243",
+   "nat TP": "1,150",
+   "nat FP": "2,961",
+   "nat FN": "51",
+   "nat TN": "7,056",
+   "nat Prec.": "0.280",
+   "nat Rec.": "0.958",
+   "nat F1": "0.433",
+   "naive F1": "0.392"
+  },
+  "RXXR2": {
+   "Cov.": "74.58%",
+   "cand TP": "130",
+   "cand FP": "29",
+   "cand FN": "697",
+   "cand TN": "8,404",
+   "cand Prec.": "0.818",
+   "cand Rec.": "0.157",
+   "cand F1": "0.264",
+   "nat TP": "130",
+   "nat FP": "29",
+   "nat FN": "697",
+   "nat TN": "8,404",
+   "nat Prec.": "0.818",
+   "nat Rec.": "0.157",
+   "nat F1": "0.264",
+   "naive F1": "0.136"
+  },
+  "_ReScue (scored on its own subset; raw output not retained)": {
+   "Cov.": "42.20%",
+   "cand TP": "116",
+   "cand FP": "3",
+   "cand FN": "83",
+   "cand TN": "304",
+   "cand Prec.": "0.975",
+   "cand Rec.": "0.583",
+   "cand F1": "0.730",
+   "nat TP": "116",
+   "nat FP": "3",
+   "nat FN": "83",
+   "nat TN": "304",
+   "nat Prec.": "0.975",
+   "nat Rec.": "0.583",
+   "nat F1": "0.730",
+   "naive F1": "0.323"
+  },
+  "gpt-5.6-sol": {
+   "Cov.": "99.95%",
+   "Poly. rec.": "0.903",
+   "Exp. rec.": "0.900",
+   "Lat. (s)": "6.13",
+   "Out tok.": "81",
+   "Reas. tok.": "71",
+   "$/1k": "3.22",
+   "Spend": "$82.20",
+   "nat TP": "1,587",
+   "nat FP": "2,555",
+   "nat FN": "171",
+   "nat TN": "8,098",
+   "nat Prec.": "0.383",
+   "nat Rec.": "0.903",
+   "nat F1": "0.538",
+   "naive F1": "0.538"
+  },
+  "gemma-4-31b-it": {
+   "Cov.": "99.99%",
+   "Poly. rec.": "0.292",
+   "Exp. rec.": "0.739",
+   "Lat. (s)": "0.60",
+   "Out tok.": "5",
+   "Reas. tok.": "0",
+   "$/1k": "0.03",
+   "Spend": "$1.10",
+   "nat TP": "648",
+   "nat FP": "1,503",
+   "nat FN": "1,111",
+   "nat TN": "9,154",
+   "nat Prec.": "0.301",
+   "nat Rec.": "0.368",
+   "nat F1": "0.331",
+   "naive F1": "0.331"
+  },
+  "qwen3.8-flash": {
+   "Cov.": "99.94%",
+   "Poly. rec.": "0.095",
+   "Exp. rec.": "0.552",
+   "Lat. (s)": "6.51",
+   "Out tok.": "785",
+   "Reas. tok.": "648",
+   "$/1k": "0.38",
+   "Spend": "$6.25",
+   "nat TP": "303",
+   "nat FP": "279",
+   "nat FN": "1,453",
+   "nat TN": "10,375",
+   "nat Prec.": "0.521",
+   "nat Rec.": "0.173",
+   "nat F1": "0.259",
+   "naive F1": "0.259"
+  }
+ },
+ "text:compare": {
+  "_quote": "'12{,}417 benchmark regexes ... 1{,}759 of them super-linear (1{,}460 polynomial and 299 exponential)'; 'doubles its precision and \\fone'; 'almost a quarter of linear regexes'",
+  "benchmark regexes loaded / compiled": "12,555 / 12,417",
+  "oracle super-linear (polynomial / exponential)": "1,759 (1,460 / 299)",
+  "ReDoSHunter static -> validated: precision ratio / F1 ratio": "2.00 / 2.00",
+  "gpt-5.6-sol flags this share of linear regexes": "24%",
+  "fig:pr arrow: precision gain / recall change (candidate -> native)": "+0.47 / -0.06"
+ },
+ "text:oracle": {
+  "_quote": "'Re-running it over the same corpus moves roughly 5\\% of compilation and labelling outcomes'",
+  "share of compile/vulnerable labels that differ between two oracle runs": "5%"
+ },
+ "fig:pr": {
+  "ReDoScope": "R 0.926, P 0.933",
+  "ReDoScope candidate": "R 0.983, P 0.460",
+  "RENGAR": "R 0.961, P 0.426",
+  "gpt-5.6-sol": "R 0.903, P 0.383",
+  "ReDoSHunter": "R 0.958, P 0.280",
+  "ReDoSHunter (static)": "R 1.000, P 0.138",
+  "regexploit": "R 0.512, P 0.989",
+  "RXXR2": "R 0.157, P 0.818",
+  "qwen3.8-flash": "R 0.173, P 0.521",
+  "gemma-4-31b-it": "R 0.368, P 0.301"
+ },
+ "tab:crawlrecog": {
+  "exponential": {
+   "N": "154",
+   "regexploit": "9%",
+   "rxxr2": "36%",
+   "redoshunter": "38%",
+   "rengar": "69%"
+  },
+  "polynomial": {
+   "N": "1,575",
+   "regexploit": "9%",
+   "rxxr2": "1%",
+   "redoshunter": "85%",
+   "rengar": "89%"
+  },
+  "counting": {
+   "N": "47",
+   "regexploit": "0%",
+   "rxxr2": "0%",
+   "redoshunter": "4%",
+   "rengar": "4%"
+  }
+ },
+ "fig:repairfunnel": {
+  "_quote": "fig_repair_funnel.tex and Section 'Validation-gated repair' (1{,}727; 1{,}680; 591 (35\\%); 394 (67\\%); 149; 79 and 67; 18 rewrites across 17 regexes)",
+  "super-linear findings": "1,727",
+  "re-parsed for rewriting": "1,680 (97%)",
+  "atomic-group target": "591 (35%)",
+  "certified, sample-equivalent repair": "394 (67%)",
+  "linear after repair / reduced, still super-linear": "149 / 245",
+  "exponential->linear / polynomial->linear": "79 / 67",
+  "rewrites rejected by the guardrail / regexes": "18 / 17"
+ },
+ "tab:budget": {
+  "exponential": {
+   "1M": "150",
+   "2M": "167",
+   "4M": "164",
+   "8M": "164",
+   "16M": "164"
+  },
+  "polynomial": {
+   "1M": "1,544",
+   "2M": "1,529",
+   "4M": "1,532",
+   "8M": "1,532",
+   "16M": "1,532"
+  },
+  "linear": {
+   "1M": "33",
+   "2M": "33",
+   "4M": "33",
+   "8M": "33",
+   "16M": "33"
+  },
+  "non-verdict": {
+   "1M": "2",
+   "2M": "0",
+   "4M": "0",
+   "8M": "0",
+   "16M": "0"
+  },
+  "changed vs. previous budget": {
+   "1M": "—",
+   "2M": "19",
+   "4M": "15",
+   "8M": "0",
+   "16M": "0"
+  }
+ },
+ "text:budget": {
+  "_quote": "'all 1{,}729 ... Two time outs ... Of the remaining 1{,}727 regexes, 98\\% ... no regex changes class between 4M and 16M steps and none crosses between linear and super-linear ... about 0.01 and by less than 0.45 for 99\\%'",
+  "regexes / non-verdicts / complete": "1,729 / 2 / 1,727",
+  "identical class at every budget": "98%",
+  "class changes at or above 4M / linear<->super-linear crossings": "0 / 0",
+  "degree spread across budgets: median / 99th percentile": "0.01 / 0.44"
+ },
+ "tab:sens": {
+  "0.75 s, 250,000": [
+   "0.931",
+   "0.916",
+   "0.923"
+  ],
+  "1.00 s, 250,000": [
+   "0.935",
+   "0.919",
+   "0.927"
+  ],
+  "1.75 s, 250,000": [
+   "0.933",
+   "0.922",
+   "0.927"
+  ],
+  "3.00 s, 250,000": [
+   "0.932",
+   "0.914",
+   "0.923"
+  ],
+  "1.75 s, 500,000": [
+   "0.818",
+   "0.906",
+   "0.860"
+  ]
+ },
+ "text:sens": {
+  "_quote": "'each move by less than 0.01'; 'costs 11.5 points of precision'; Tool comparison: 'two runs of the same configuration and differ at most by 0.004'",
+  "largest move of P / R / F1 across the timeouts": "0.004 / 0.008 / 0.004",
+  "precision cost of doubling max_repeats (points)": "11.5",
+  "largest gap between the default row and the detection table's native row": "0.004"
+ },
+ "tab:cve": {
+  "Vulnerable candidate": "75 / 83",
+  "Vulnerable native": "40 / 83",
+  "Patched candidate": "60 / 74",
+  "Patched native": "15 / 74"
+ },
+ "text:cve": {
+  "_quote": "'83 regexes drawn from 25 published ReDoS CVEs ... (74 cases)'; '25/25'; '75/83 recall (90\\%)'; '40/83 (48\\%)'; '30 certify at a lower complexity class'",
+  "regexes / CVEs / patched regexes": "83 / 25 / 74",
+  "CVEs covered by the candidate output": "25/25",
+  "candidate / native recall": "90% / 48%",
+  "patched regexes certified at a lower class": "30"
+ }
+}

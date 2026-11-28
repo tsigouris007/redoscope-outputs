@@ -1,0 +1,12 @@
+{
+ "n_regex": 83,
+ "n_cve": 25,
+ "det_candidate": 75,
+ "det_native": 40,
+ "cves_flagged": 25,
+ "fixed_n": 74,
+ "fixed_flagged_candidate": 60,
+ "fixed_flagged_native": 15,
+ "fixed_reduced": 30,
+ "repaired": 0
+}

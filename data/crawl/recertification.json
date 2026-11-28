@@ -1,0 +1,14 @@
+{
+ "_doc": "Section 4.1 re-certification of the distinct super-linear findings with the full step-count certifier at each regex's real compile flags (comparison/verify_poly.py, 2026-09-26): fast-classifier class -> full-certifier class. Only this summary was stored by the run.",
+ "n": 1729,
+ "polynomial": {
+  "polynomial": 1519,
+  "exponential": 19,
+  "error": 4,
+  "linear": 33
+ },
+ "exponential": {
+  "exponential": 141,
+  "polynomial": 13
+ }
+}
