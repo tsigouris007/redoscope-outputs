@@ -12,7 +12,8 @@ One pattern:
 
 The benchmark (every row of data/benchmark/verdicts.jsonl.gz, or a fixed sample of it):
 
-    python3 replay.py --benchmark ../data/benchmark/verdicts.jsonl.gz --sample 200
+    python3 replay.py --benchmark ../data/benchmark/verdicts.jsonl.gz                # 200 regexes
+    python3 replay.py --benchmark ../data/benchmark/verdicts.jsonl.gz --sample 1000  # up to 1000
     python3 replay.py --benchmark ../data/benchmark/verdicts.jsonl.gz --all --out replayed.jsonl.gz
     python3 ../verify.py --verdicts replayed.jsonl.gz        # rescore Table 6 from the replay
 
@@ -121,12 +122,15 @@ def load(path):
         return [json.loads(l) for l in f]
 
 
-def sample(rows, n, seed=0):
-    """A fixed sample that covers every shipped class: equal shares per class, then the rest at random."""
+MAX_SAMPLE = 1000      # the fixed pool every --sample is drawn from
+
+
+def _stratified(rows, idxs, n, seed=0):
+    """Equal shares per shipped class, then the rest at random; deterministic for a given seed."""
     rng = random.Random(seed)
     by = {}
-    for i, r in enumerate(rows):
-        by.setdefault(r["redoscope"]["klass"], []).append(i)
+    for i in idxs:
+        by.setdefault(rows[i]["redoscope"]["klass"], []).append(i)
     pick = []
     per = max(1, n // len(by))
     for k in sorted(by):
@@ -134,9 +138,16 @@ def sample(rows, n, seed=0):
         rng.shuffle(idx)
         pick += idx[:per]
     chosen = set(pick)
-    rest = [i for i in range(len(rows)) if i not in chosen]
+    rest = [i for i in idxs if i not in chosen]
     rng.shuffle(rest)
-    return sorted(pick + rest[:max(0, n - len(pick))])
+    return sorted((pick + rest[:max(0, n - len(pick))])[:n])
+
+
+def sample(rows, n):
+    """A fixed sample of n regexes covering every shipped class. Every n is drawn from the same pool of
+    MAX_SAMPLE regexes, so a smaller sample is always a subset of a larger one."""
+    pool = _stratified(rows, range(len(rows)), MAX_SAMPLE)
+    return pool if n >= MAX_SAMPLE else _stratified(rows, pool, n)
 
 
 def same_degree(a, b):
@@ -263,7 +274,8 @@ def main():
     g.add_argument("--cve", help="path to data/cve/corpus.jsonl.gz (recomputes the CVE table)")
     ap.add_argument("--flags", default="", help="compile flags for --regex, from i, s, m, x")
     ap.add_argument("--validate", action="store_true", help="run dynamic validation (timed, host-dependent)")
-    ap.add_argument("--sample", type=int, default=200, help="benchmark: fixed sample size (default 200)")
+    ap.add_argument("--sample", type=int, default=200,
+                    help=f"benchmark: fixed sample size, 1 to {MAX_SAMPLE} (default 200); smaller samples are subsets of larger ones")
     ap.add_argument("--all", action="store_true", help="benchmark: replay every row")
     ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     ap.add_argument("--out", help="benchmark: write the replayed verdicts here (.jsonl.gz)")
@@ -273,6 +285,8 @@ def main():
         return 0
     if a.cve:
         return replay_cve(a.cve, a.validate, a.workers)
+    if not a.all and not 1 <= a.sample <= MAX_SAMPLE:
+        ap.error(f"--sample must be between 1 and {MAX_SAMPLE} (use --all for every regex)")
     rows = load(a.benchmark)
     idx = None if a.all else sample(rows, a.sample)
     return replay(a.benchmark, idx, a.validate, a.workers, a.out)

@@ -8,10 +8,6 @@ It supports two levels of verification, both offline and standard-library Python
 2. **Replay** (`redoscope-min/`, minutes to hours): re-run the ReDoScope certifier on one pattern, on the
    benchmark or on the CVE corpus, and check that it reproduces the shipped verdicts.
 
-The paper's central claim is that the certificate is deterministic and hardware-independent. The replay is the
-direct test of that claim: on any machine, the growth class, the fitted degree and the candidate flag must come out
-bit for bit identical to the shipped ones.
-
 ## Quick start
 
 ```bash
@@ -52,8 +48,7 @@ since a sample cannot reproduce corpus-wide numbers.
 | Text: re-certification of crawl findings | from the stored run summary | — |
 
 The output lists every paper element with its LaTeX label, e.g. `OK Table 6: Detection results [tab:compare]
-(128/128)`, followed by every value that differs, and by a few counts the paper states in prose rather than as
-numbers (marked `INFO`).
+(128/128)`, followed by every value that differs.
 
 ## What is replayed exactly, and what is not
 
@@ -61,7 +56,7 @@ numbers (marked `INFO`).
   They do not depend on the machine, its load or the clock. We replayed the fixed 200-regex sample under two
   different `PYTHONHASHSEED` values and both runs matched the shipped verdicts on every row.
 - **Timed.** The native verdict counts exponential certificates directly. Polynomial and backreference findings
-  count only after they slow down CPython's `re` on a real input (1.75 s timeout, 250,000 repetitions, the default
+  count only after they slow down CPython's `re` on a real input (1.75 s timeout, 250,000 repetitions, the paper's
   setting). On a much slower or busier host, a borderline case can flip. On our host, the validated replay of the
   sample and of the CVE corpus matched the shipped results exactly.
 - **Not replayable here.** The multi-engine oracle, the five baseline analyzers and the LLM judges need their own

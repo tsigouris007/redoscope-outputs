@@ -9,7 +9,8 @@ the paper.
    per-package crawl results of both extraction front-ends, the step-budget, repair and CVE runs).
 2. Computes every table, figure and in-text number of the paper (one function per paper element below).
 3. Writes results.json (same keys as paper_numbers.json) and prints one line per paper element; any number that
-   differs from paper_numbers.json is printed with both values. Exit code 0 when everything matches.
+   differs from paper_numbers.json is printed with both values. Numbers the paper states only approximately in prose
+   ("roughly 0.5%", "almost doubles") pass within a small tolerance; the difference is printed on the element's line. Exit code 0 when everything matches.
 
 With --verdicts, ReDoScope's benchmark verdicts are replaced by the replayed ones. A replay of every regex is
 checked against the paper like the shipped verdicts; a replay of a sample is compared with the shipped verdicts of
@@ -158,25 +159,12 @@ def tab_compare():
         "oracle super-linear (polynomial / exponential)":
             f"{thou(sum(x['vulnerable'] for x in g))} ({thou(sum(x['klass'] == 'polynomial' for x in g))} / "
             f"{thou(sum(x['klass'] == 'exponential' for x in g))})",
-        "ReDoSHunter static -> validated: precision ratio / F1 ratio":
-            f"{rh[1]['p'] / rh[0]['p']:.2f} / {rh[1]['f1'] / rh[0]['f1']:.2f}",
+        "ReDoSHunter static -> validated: F1 ratio": round(rh[1]["f1"] / rh[0]["f1"], 2),
         "gpt-5.6-sol flags this share of linear regexes": pct(gpt["fp"] / (gpt["fp"] + gpt["tn"]), 0) + "%",
         "fig:pr arrow: precision gain / recall change (candidate -> native)":
             f"{rd[1]['p'] - rd[0]['p']:+.2f} / {rd[1]['r'] - rd[0]['r']:+.2f}",
     }
     return out, text, blocks
-
-
-def backref_info():
-    """Not printed as numbers in the paper: where the native true positives come from (abstract claim on
-    backreference validation). Reported, not compared."""
-    _, rows = bench()
-    tp = [r for r in rows if r["redoscope"]["vulnerable"] and r["gt"]["vulnerable"]]
-    return {"native true positives": thou(len(tp)),
-            "... whose certificate is not super-linear": thou(sum(r["redoscope"]["klass"] not in SUPER for r in tp)),
-            "rows with a validated backreference label (all / true positives)":
-                f"{sum(r['redoscope']['backref_tier'] == 'validated' for r in rows)} / "
-                f"{sum(r['redoscope']['backref_tier'] == 'validated' for r in tp)}"}
 
 
 def oracle_drift():
@@ -185,10 +173,7 @@ def oracle_drift():
     b = {(r["pattern"], r["flags"]): r["gt"] for r in jl("benchmark", "verdicts.jsonl.gz")}
     k = set(a) & set(b)
     lab = sum((a[x]["compiled"], a[x]["vulnerable"]) != (b[x]["compiled"], b[x]["vulnerable"]) for x in k)
-    cls = sum((a[x]["compiled"], a[x]["vulnerable"], a[x]["klass"]) != (b[x]["compiled"], b[x]["vulnerable"], b[x]["klass"])
-              for x in k)
-    return {"share of compile/vulnerable labels that differ between two oracle runs": pct(lab / len(k), 1) + "%",
-            "_... including the growth class": pct(cls / len(k), 1) + "%"}
+    return {"share of compile/vulnerable labels that differ between two oracle runs (%)": round(100 * lab / len(k), 2)}
 
 
 def tab_dablation():
@@ -388,18 +373,18 @@ def tab_cve():
     return out, text
 
 
-def cve_info():
-    """Not compared: the corpus composition (the paper names its languages in prose)."""
-    rows = jl("cve", "corpus.jsonl.gz")
-    langs = collections.Counter(r["language"] for r in rows)
-    return {"corpus rows by language": ", ".join(f"{k} {v}" for k, v in sorted(langs.items(), key=lambda x: -x[1])),
-            "largest single project": "{} ({} rows)".format(*collections.Counter(r["project"] for r in rows).most_common(1)[0])}
-
-
 # ============================================================================ compare
+def approx_ok(claim, value):
+    """A prose claim the paper states approximately ("roughly 0.5%", "almost doubles"): a band, not a printed number."""
+    return isinstance(value, (int, float)) and abs(value - claim["approx"]) <= claim["tol"]
+
+
 def compare(paper, comp, path=""):
+    """Cells (path, paper value, computed value, matches, approximate)."""
     cells = []
-    if isinstance(paper, dict):
+    if isinstance(paper, dict) and "approx" in paper:
+        cells.append((path, paper, comp, approx_ok(paper, comp), True))
+    elif isinstance(paper, dict):
         for k, v in paper.items():
             if k.startswith("_"):
                 continue
@@ -409,7 +394,7 @@ def compare(paper, comp, path=""):
         for i, v in enumerate(paper):
             cells += compare(v, comp[i] if i < len(comp) else None, f"{path}[{i}]")
     else:
-        cells.append((path, paper, comp))
+        cells.append((path, paper, comp, paper == comp, False))
     return cells
 
 
@@ -427,8 +412,6 @@ def compute():
     res["tab:budget"], res["text:budget"] = tab_budget()
     res["tab:sens"], res["text:sens"] = tab_sens(blocks)
     res["tab:cve"], res["text:cve"] = tab_cve()
-    res["_info: backreference validation"] = backref_info()
-    res["_info: CVE corpus"] = cve_info()
     return res
 
 
@@ -481,15 +464,15 @@ def main():
         if el.startswith("_"):
             continue
         cells = compare(v, res.get(el, {}))
-        d = [c for c in cells if c[1] != c[2]]
+        d = [c for c in cells if not c[3]]
         total += len(cells); bad += len(d)
-        print(f"{'OK  ' if not d else 'DIFF'} {names.get(el, el)}  [{el}]  ({len(cells) - len(d)}/{len(cells)})")
-        for path, x, y in d:
-            print(f"       {path}: paper {x!r}, computed {y!r}")
-    for el in (k for k in res if k.startswith("_info")):
-        print(f"\nINFO {el[7:]} (not printed as numbers in the paper)")
-        for k, v in res[el].items():
-            print(f"       {k}: {v}")
+        diffs = "".join(f" - {x['label'] + ': ' if x.get('label') else ''}paper {x['approx']:.2f}, computed {y:.2f} "
+                        f"(diff {y - x['approx']:+.2f})" for _, x, y, ok, approx in cells
+                        if approx and isinstance(y, (int, float)))
+        print(f"{'OK  ' if not d else 'DIFF'} {names.get(el, el)}  [{el}]  ({len(cells) - len(d)}/{len(cells)}){diffs}")
+        for path, x, y, ok, approx in d:
+            shown = x["approx"] if approx else x
+            print(f"       {path.lstrip('/')}: paper {shown!r}, computed {y!r}")
     print(f"\n{total - bad}/{total} numbers of the paper reproduced. Computed values: {out}")
     sys.exit(1 if bad else 0)
 

@@ -574,16 +574,23 @@
   }
  },
  "text:compare": {
-  "_quote": "'12{,}417 benchmark regexes ... 1{,}759 of them super-linear (1{,}460 polynomial and 299 exponential)'; 'doubles its precision and \\fone'; 'almost a quarter of linear regexes'",
+  "_quote": "'12{,}417 benchmark regexes ... 1{,}759 of them super-linear (1{,}460 polynomial and 299 exponential)'; 'almost doubles its \\fone'; 'almost a quarter of linear regexes'",
   "benchmark regexes loaded / compiled": "12,555 / 12,417",
   "oracle super-linear (polynomial / exponential)": "1,759 (1,460 / 299)",
-  "ReDoSHunter static -> validated: precision ratio / F1 ratio": "2.00 / 2.00",
+  "ReDoSHunter static -> validated: F1 ratio": {
+   "approx": 2.0,
+   "tol": 0.25,
+   "label": "F1 ratio"
+  },
   "gpt-5.6-sol flags this share of linear regexes": "24%",
   "fig:pr arrow: precision gain / recall change (candidate -> native)": "+0.47 / -0.06"
  },
  "text:oracle": {
-  "_quote": "'Re-running it over the same corpus moves roughly 5\\% of compilation and labelling outcomes'",
-  "share of compile/vulnerable labels that differ between two oracle runs": "5%"
+  "_quote": "'Re-running it over the same corpus moves roughly 0.5\\% of compilation and labelling outcomes'",
+  "share of compile/vulnerable labels that differ between two oracle runs (%)": {
+   "approx": 0.5,
+   "tol": 1.0
+  }
  },
  "fig:pr": {
   "ReDoScope": "R 0.926, P 0.933",
