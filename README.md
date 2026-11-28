@@ -8,6 +8,10 @@ It supports two levels of verification, both offline and standard-library Python
 2. **Replay** (`redoscope-min/`, minutes to hours): re-run the ReDoScope certifier on one pattern, on the
    benchmark or on the CVE corpus, and check that it reproduces the shipped verdicts.
 
+The paper's central claim is that the certificate is deterministic and hardware-independent. The replay is the
+direct test of that claim: on any machine, the growth class, the fitted degree and the candidate flag must come out
+bit for bit identical to the shipped ones.
+
 ## Quick start
 
 ```bash
@@ -16,6 +20,7 @@ python3 verify.py                                                   # audit, ~2 
 cd redoscope-min
 python3 replay.py --regex '^(a+)+$'                                 # one pattern: curve and class
 python3 replay.py --benchmark ../data/benchmark/verdicts.jsonl.gz   # fixed 200-regex sample, ~3 min on 10 cores
+python3 replay.py --benchmark ../data/benchmark/verdicts.jsonl.gz --sample 1000   # up to 1,000, ~15 min
 python3 replay.py --cve ../data/cve/corpus.jsonl.gz                 # CVE corpus table (Table 10), ~3 min
 ```
 
@@ -29,7 +34,8 @@ cd .. && python3 verify.py --verdicts redoscope-min/replayed.jsonl.gz
 
 A full replay certifies all 12,555 benchmark regexes and takes a few hours. Dynamic validation (`--validate`) is
 timed, so use fewer workers than cores. A replay of a sample is compared with the shipped verdicts of the same rows,
-since a sample cannot reproduce corpus-wide numbers.
+since a sample cannot reproduce corpus-wide numbers. Every `--sample N` (1 to 1,000) is drawn from one fixed pool
+of 1,000 regexes that covers every class, so a smaller sample is always a subset of a larger one.
 
 ## What each part verifies
 
@@ -48,17 +54,21 @@ since a sample cannot reproduce corpus-wide numbers.
 | Text: re-certification of crawl findings | from the stored run summary | — |
 
 The output lists every paper element with its LaTeX label, e.g. `OK Table 6: Detection results [tab:compare]
-(128/128)`, followed by every value that differs.
+(128/128)`, followed by every value that differs. Where the paper states a number only approximately in prose
+("roughly 0.5%", "almost doubles"), `paper_numbers.json` records the stated value with a small tolerance, and the
+stated and computed values and their difference are printed at the end of the element's line, e.g.
+`- paper 0.50, computed 0.48 (diff -0.02)`.
 
 ## What is replayed exactly, and what is not
 
 - **Exact.** The growth class, the fitted degree and the candidate flag come from the deterministic step counter.
-  They do not depend on the machine, its load or the clock. We replayed the fixed 200-regex sample under two
-  different `PYTHONHASHSEED` values and both runs matched the shipped verdicts on every row.
+  They do not depend on the machine, its load or the clock. We replayed the full 1,000-regex sample pool twice,
+  under two different `PYTHONHASHSEED` values, and both runs matched the shipped verdicts on all 1,000 rows. Any
+  `--sample N` is a subset of that pool.
 - **Timed.** The native verdict counts exponential certificates directly. Polynomial and backreference findings
   count only after they slow down CPython's `re` on a real input (1.75 s timeout, 250,000 repetitions, the paper's
-  setting). On a much slower or busier host, a borderline case can flip. On our host, the validated replay of the
-  sample and of the CVE corpus matched the shipped results exactly.
+  setting). On a much slower or busier host, a borderline case can flip. On our host (4 workers), the validated
+  replay of the 1,000-regex pool and of the CVE corpus matched the shipped results exactly.
 - **Not replayable here.** The multi-engine oracle, the five baseline analyzers and the LLM judges need their own
   containers, engines or APIs; their outputs are shipped and audited. The crawl needs the registries. The
   validation-parameter sweep and the crawl re-certification stored summaries only. ReScue's row in Table 6 is scored

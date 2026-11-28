@@ -38,8 +38,11 @@ import random
 import re
 import sys
 import time
+import warnings
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+# CPython warns about a few benchmark regexes ("Possible nested set"); the warning does not affect matching.
+warnings.filterwarnings("ignore", category=FutureWarning)
 from redoscope import engine as E      # noqa: E402
 
 # The benchmark run's settings (comparison harness, September 2026).
