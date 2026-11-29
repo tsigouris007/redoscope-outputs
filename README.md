@@ -1,7 +1,8 @@
 # ReDoScope: artifact for verifying the paper
 
 This repository accompanies *ReDoScope: Clock-Free Growth Certification for Regular-Expression Denial of Service*.
-It supports two levels of verification, both offline and standard-library Python only (3.9 or newer):
+It supports two levels of verification, both offline and standard-library Python only (3.9 or newer; 3.11 or newer
+for the repair replay):
 
 1. **Audit** (`verify.py`, seconds): recompute every checked table, figure and in-text number from the shipped
    per-regex results and compare each with the value printed in the paper.
@@ -22,6 +23,8 @@ python3 replay.py --regex '^(a+)+$'                                 # one patter
 python3 replay.py --benchmark ../data/benchmark/verdicts.jsonl.gz   # fixed 200-regex sample, ~3 min on 10 cores
 python3 replay.py --benchmark ../data/benchmark/verdicts.jsonl.gz --sample 1000   # up to 1,000, ~15 min
 python3 replay.py --cve ../data/cve/corpus.jsonl.gz                 # CVE corpus table (Table 10), ~3 min
+python3 replay.py --repair ../data/crawl/repair_eval.jsonl.gz       # repair synthesis, 200 findings, ~6 min
+python3 replay.py --repair ../data/crawl/repair_eval.jsonl.gz --all # every finding: Figure 5, ~45 min on 10 cores
 ```
 
 To rescore the paper from your own replay instead of the shipped verdicts:
@@ -47,7 +50,7 @@ of 1,000 regexes that covers every class, so a smaller sample is always a subset
 | Table 6, other analyzers and LLM judges | from their recorded verdicts | — (needs the tools and the APIs) |
 | Figure 4, precision-recall | from Table 6 | ReDoScope points, via `--verdicts` |
 | Table 7, recognition of in-the-wild findings | from per-finding results | — |
-| Figure 5, repair funnel | from per-finding results | — |
+| Figure 5, repair funnel | from per-finding results | yes, every number (`--repair --all`) |
 | Table 8, step-budget ablation | from per-regex rows at five budgets | — |
 | Table 9, validation parameters | from the stored run summary | — |
 | Table 10, CVE corpus | from the stored run summary | yes, all eight counts (`--cve`) |
@@ -69,6 +72,10 @@ stated and computed values and their difference are printed at the end of the el
   count only after they slow down CPython's `re` on a real input (1.75 s timeout, 250,000 repetitions, the paper's
   setting). On a much slower or busier host, a borderline case can flip. On our host (4 workers), the validated
   replay of the 1,000-regex pool and of the CVE corpus matched the shipped results exactly.
+- **Repair.** Rewriting, re-certification and the sample-equivalence check are deterministic. Replaying every
+  finding matched all eight per-finding fields of the shipped repair run on 1,716 of 1,716 findings and reproduces
+  every number of Figure 5. The other 11 findings hit the original run's per-regex time limit and were scored as not
+  re-parsed; the replay keeps that score rather than running them without a limit.
 - **Not replayable here.** The multi-engine oracle, the five baseline analyzers and the LLM judges need their own
   containers, engines or APIs; their outputs are shipped and audited. The crawl needs the registries. The
   validation-parameter sweep and the crawl re-certification stored summaries only. ReScue's row in Table 6 is scored
@@ -80,8 +87,8 @@ stated and computed values and their difference are printed at the end of the el
 |---|---|
 | `verify.py` | The audit: one function per paper element, keyed by LaTeX label |
 | `paper_numbers.json` | Every checked number as printed in the paper, keyed like `results.json` |
-| `redoscope-min/redoscope/` | The certifier: the eight modules of the verdict path, unmodified (`CHECKSUMS`) |
-| `redoscope-min/replay.py` | Replay one pattern, the benchmark or the CVE corpus |
+| `redoscope-min/redoscope/` | The certifier and repair synthesis: nine modules, unmodified (`CHECKSUMS`) |
+| `redoscope-min/replay.py` | Replay one pattern, the benchmark, the CVE corpus or repair synthesis |
 | `data/benchmark/verdicts.jsonl.gz` | RegexLib + Snort (12,555 items, 12,417 compile): oracle label and the verdict of ReDoScope, regexploit, RXXR2, ReDoSHunter and RENGAR per regex |
 | `data/benchmark/oracle_july2026.jsonl.gz` | Oracle labels of an earlier run on the same items (oracle stability) |
 | `data/benchmark/llm_judges.jsonl.gz` | Every LLM-judge query (retries included): model, regex, label, tokens, cost, latency; no free text |
@@ -101,10 +108,14 @@ stated and computed values and their difference are printed at the end of the el
 `redoscope-min/redoscope/` holds the modules that `certify_pattern` uses, copied byte for byte from the version
 that produced the paper's verdicts: the regex parser (`regex_ast`), the step-counting matcher and growth fit
 (`complexity`), the attack-template synthesis (`patterns`, `generator`), the backreference screen (`backref`), the
-label precedence (`tiers`), CPython-based dynamic validation (`validator`) and the entry point (`engine`). Crawling,
-per-language source extraction, repair synthesis and the command-line front-end are left out. `replay.py` calls
+label precedence (`tiers`), CPython-based dynamic validation (`validator`) and the entry point (`engine`), plus
+the atomic-group repair synthesis (`repair`). Crawling, per-language source extraction and the command-line
+front-end are left out. `replay.py` calls
 `certify_pattern` with the benchmark run's settings (2M step budget per curve; validation threshold 0.5 s, 1.75 s
 timeout, 250,000 repetitions). Dynamic validation forks a process per timed match, so it needs Linux or macOS.
+`--repair` follows the repair run: each ambiguous quantified body is wrapped in an atomic group, the rewrite is
+re-certified at a 1M step budget, and it is kept only if it lowers the class or degree and agrees with the original
+on 500 enumerated short inputs (CPython `re`, which supports atomic groups from 3.11).
 
 ## Scoring conventions
 

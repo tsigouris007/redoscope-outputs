@@ -17,6 +17,12 @@ The benchmark (every row of data/benchmark/verdicts.jsonl.gz, or a fixed sample 
     python3 replay.py --benchmark ../data/benchmark/verdicts.jsonl.gz --all --out replayed.jsonl.gz
     python3 ../verify.py --verdicts replayed.jsonl.gz        # rescore Table 6 from the replay
 
+The CVE corpus and repair synthesis (repair needs Python 3.11+, for atomic groups in CPython re):
+
+    python3 replay.py --cve ../data/cve/corpus.jsonl.gz
+    python3 replay.py --repair ../data/crawl/repair_eval.jsonl.gz                 # 200 findings
+    python3 replay.py --repair ../data/crawl/repair_eval.jsonl.gz --all           # every finding: Figure 5
+
 What is replayed exactly and what is not:
 
   * The growth class, the fitted degree and the candidate flag come from the deterministic step counter. They do
@@ -128,12 +134,16 @@ def load(path):
 MAX_SAMPLE = 1000      # the fixed pool every --sample is drawn from
 
 
-def _stratified(rows, idxs, n, seed=0):
+def _bench_class(r):
+    return r["redoscope"]["klass"]
+
+
+def _stratified(rows, idxs, n, seed=0, key=_bench_class):
     """Equal shares per shipped class, then the rest at random; deterministic for a given seed."""
     rng = random.Random(seed)
     by = {}
     for i in idxs:
-        by.setdefault(rows[i]["redoscope"]["klass"], []).append(i)
+        by.setdefault(key(rows[i]), []).append(i)
     pick = []
     per = max(1, n // len(by))
     for k in sorted(by):
@@ -146,11 +156,11 @@ def _stratified(rows, idxs, n, seed=0):
     return sorted((pick + rest[:max(0, n - len(pick))])[:n])
 
 
-def sample(rows, n):
+def sample(rows, n, key=_bench_class):
     """A fixed sample of n regexes covering every shipped class. Every n is drawn from the same pool of
     MAX_SAMPLE regexes, so a smaller sample is always a subset of a larger one."""
-    pool = _stratified(rows, range(len(rows)), MAX_SAMPLE)
-    return pool if n >= MAX_SAMPLE else _stratified(rows, pool, n)
+    pool = _stratified(rows, range(len(rows)), MAX_SAMPLE, key=key)
+    return pool if n >= MAX_SAMPLE else _stratified(rows, pool, n, key=key)
 
 
 def same_degree(a, b):
@@ -269,12 +279,148 @@ def replay_cve(path, validate, workers):
     return 1 if bad else 0
 
 
+# ---------------------------------------------------------------- repair synthesis (Figure 5)
+REPAIR_BUDGET = 1_000_000          # the repair run's settings (repair evaluation, September 2026)
+REPAIR_MAX_SAMPLES = 500
+REPAIR_FIELDS = ("parsed", "orig_class", "has_target", "n_rewrites", "n_improved", "n_kept",
+                 "n_improved_not_equiv", "best_repaired_class")
+
+
+def repair_row(pattern):
+    """The repair funnel for one pattern: wrap each ambiguous quantified body in an atomic group, re-certify,
+    and keep a rewrite only if it lowers the class or degree and is sample-equivalent to the original."""
+    from redoscope import repair as H
+    try:
+        ast = E.R.parse(pattern)
+    except (E.R.RegexSyntaxError, E.R.UnsupportedFeature):
+        return {"parsed": False}
+    klass = lambda c: c.klass if c is not None else "none"
+    original = E.certify_pattern(pattern, budget=REPAIR_BUDGET).certificate
+    targets = H._repair_targets(ast)
+    rec = {"parsed": True, "orig_class": klass(original), "has_target": bool(targets), "n_rewrites": 0,
+           "n_improved": 0, "n_kept": 0, "n_improved_not_equiv": 0, "best_repaired_class": None}
+    seen, best = {pattern}, (0, 0.0, 0.0)
+    for idx, _ in targets:
+        patched = H._wrap_quantifier_child(ast, idx)
+        if patched is None:
+            continue
+        patched_pattern = H.render(patched)
+        if patched_pattern in seen:
+            continue
+        seen.add(patched_pattern)
+        try:
+            repaired = E.certify_pattern(patched_pattern, budget=REPAIR_BUDGET).certificate
+            eq, _ = H.sample_equivalent(pattern, patched_pattern, max_samples=REPAIR_MAX_SAMPLES)
+        except Exception:  # noqa: BLE001
+            continue
+        rec["n_rewrites"] += 1
+        score = H._improvement_score(original, repaired)
+        if score > (0, 0.0, 0.0):
+            rec["n_improved"] += 1
+            if not eq:
+                rec["n_improved_not_equiv"] += 1
+            else:
+                rec["n_kept"] += 1
+                if score > best:
+                    best, rec["best_repaired_class"] = score, klass(repaired)
+    return rec
+
+
+def _repair_job(arg):
+    i, pattern = arg
+    try:
+        return i, repair_row(pattern)
+    except Exception as e:  # noqa: BLE001
+        return i, {"parsed": False, "_error": str(e)[:80]}
+
+
+def _robust_map(fn, args, workers):
+    """Process-pool map that survives a worker crash (a pathological pattern can overflow the C stack):
+    after a crash, the remaining items run one per process and a crashing item is reported, not fatal."""
+    ctx, out = mp.get_context("fork"), {}
+    try:
+        with cf.ProcessPoolExecutor(max_workers=workers, mp_context=ctx) as ex:
+            for k, (i, v) in enumerate(ex.map(fn, args, chunksize=2), 1):
+                out[i] = v
+                if k % 200 == 0:
+                    print(f"  {k:,}/{len(args):,}", flush=True)
+    except cf.process.BrokenProcessPool:
+        for a in args:
+            if a[0] in out:
+                continue
+            try:
+                with cf.ProcessPoolExecutor(max_workers=1, mp_context=ctx) as ex:
+                    out[a[0]] = ex.submit(fn, a).result()[1]
+            except cf.process.BrokenProcessPool:
+                out[a[0]] = {"parsed": False, "_error": "worker crashed"}
+    return out
+
+
+def replay_repair(path, n, workers):
+    if not H_ATOMIC():
+        sys.exit("repair replay needs Python 3.11 or newer (atomic groups in CPython re)")
+    rows = load(path)
+    # Rows that parse but were scored "not parsed" hit the original run's per-host time limit (or crashed).
+    # They keep that score, as in the paper; the replay reports how many there are.
+    def parses(pattern):                      # the repair run's parser call (no backreferences)
+        try:
+            E.R.parse(pattern)
+            return True
+        except Exception:  # noqa: BLE001
+            return False
+    timed_out = {i for i, r in enumerate(rows) if not r["parsed"] and parses(r["pattern"])}
+    runnable = [i for i in range(len(rows)) if i not in timed_out]
+    if n is None:
+        todo = runnable
+    else:          # sample among the rows the replay runs, stratified by the shipped original class
+        sub = [rows[i] for i in runnable]
+        todo = [runnable[j] for j in sample(sub, n, key=lambda r: r.get("orig_class") or "unparsed")]
+    print(f"replaying repair on {len(todo):,} of {len(rows):,} super-linear findings, {workers} worker(s)")
+    if n is None and timed_out:
+        print(f"{len(timed_out)} findings hit the original run's per-regex time limit and keep its score "
+              "(not re-parsed), as in the paper")
+    t0 = time.time()
+    got = _robust_map(_repair_job, [(i, rows[i]["pattern"]) for i in todo], workers)
+    print(f"  done in {time.time() - t0:,.0f} s")
+    bad = [i for i in todo if any(got[i].get(k) != rows[i].get(k) for k in REPAIR_FIELDS if got[i].get("parsed")
+                                  or k == "parsed")]
+    print(f"\nall repair fields identical to the shipped results: {len(todo) - len(bad):,} / {len(todo):,}")
+    for i in bad[:10]:
+        print(f"  {rows[i]['pattern'][:60]!r}: shipped {[rows[i].get(k) for k in REPAIR_FIELDS]}, "
+              f"replay {[got[i].get(k) for k in REPAIR_FIELDS]}")
+    if n is None:      # the whole population: recompute Figure 5
+        R = [dict(rows[i], **got[i]) if i in got else rows[i] for i in range(len(rows))]
+        parsed = [r for r in R if r["parsed"]]
+        tgt = [r for r in parsed if r["has_target"]]
+        kept = [r for r in tgt if r["n_kept"] > 0]
+        lin = [r for r in kept if r["best_repaired_class"] == "linear"]
+        guard = [r for r in tgt if r["n_improved_not_equiv"] > 0]
+        print("\nFigure 5 (repair funnel), recomputed:")
+        print(f"  super-linear findings                 {len(R):,}")
+        print(f"  re-parsed for rewriting               {len(parsed):,}")
+        print(f"  atomic-group target                   {len(tgt):,}")
+        print(f"  certified, sample-equivalent repair   {len(kept):,}")
+        print(f"  linear after repair / still super-lin. {len(lin):,} / {len(kept) - len(lin):,}")
+        print(f"  exponential->linear / polynomial->lin. {sum(r['orig_class'] == 'exponential' for r in lin)} / "
+              f"{sum(r['orig_class'] == 'polynomial' for r in lin)}")
+        print(f"  rewrites rejected by the guardrail    {sum(r['n_improved_not_equiv'] for r in guard)} "
+              f"(in {len(guard)} regexes)")
+    return 1 if bad else 0
+
+
+def H_ATOMIC():
+    from redoscope import repair as H
+    return H.atomic_groups_supported()
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--regex", help="certify one pattern")
     g.add_argument("--benchmark", help="path to data/benchmark/verdicts.jsonl.gz")
     g.add_argument("--cve", help="path to data/cve/corpus.jsonl.gz (recomputes the CVE table)")
+    g.add_argument("--repair", help="path to data/crawl/repair_eval.jsonl.gz (replays repair synthesis; "
+                                    "with --all, recomputes Figure 5)")
     ap.add_argument("--flags", default="", help="compile flags for --regex, from i, s, m, x")
     ap.add_argument("--validate", action="store_true", help="run dynamic validation (timed, host-dependent)")
     ap.add_argument("--sample", type=int, default=200,
@@ -288,6 +434,10 @@ def main():
         return 0
     if a.cve:
         return replay_cve(a.cve, a.validate, a.workers)
+    if a.repair:
+        if not a.all and not 1 <= a.sample <= MAX_SAMPLE:
+            ap.error(f"--sample must be between 1 and {MAX_SAMPLE} (use --all for every regex)")
+        return replay_repair(a.repair, None if a.all else a.sample, a.workers)
     if not a.all and not 1 <= a.sample <= MAX_SAMPLE:
         ap.error(f"--sample must be between 1 and {MAX_SAMPLE} (use --all for every regex)")
     rows = load(a.benchmark)
