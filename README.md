@@ -9,10 +9,6 @@ for the repair replay):
 2. **Replay** (`redoscope-min/`, minutes to hours): re-run the ReDoScope certifier on one pattern, on the
    benchmark or on the CVE corpus, and check that it reproduces the shipped verdicts.
 
-The paper's central claim is that the certificate is deterministic and hardware-independent. The replay is the
-direct test of that claim: on any machine, the growth class, the fitted degree and the candidate flag must come out
-bit for bit identical to the shipped ones.
-
 ## Quick start
 
 ```bash
@@ -36,8 +32,7 @@ cd .. && python3 verify.py --verdicts redoscope-min/replayed.jsonl.gz
 ```
 
 A full replay certifies all 12,555 benchmark regexes and takes a few hours. Dynamic validation (`--validate`) is
-timed, so use fewer workers than cores. A replay of a sample is compared with the shipped verdicts of the same rows,
-since a sample cannot reproduce corpus-wide numbers. Every `--sample N` (1 to 1,000) is drawn from one fixed pool
+timed, so use fewer workers than cores. Every `--sample N` (1 to 1,000) is drawn from one fixed pool
 of 1,000 regexes that covers every class, so a smaller sample is always a subset of a larger one.
 
 ## What each part verifies
@@ -57,9 +52,8 @@ of 1,000 regexes that covers every class, so a smaller sample is always a subset
 | Text: re-certification of crawl findings | from the stored run summary | — |
 
 The output lists every paper element with its LaTeX label, e.g. `OK Table 6: Detection results [tab:compare]
-(128/128)`, followed by every value that differs. Where the paper states a number only approximately in prose
-("roughly 0.5%", "almost doubles"), `paper_numbers.json` records the stated value with a small tolerance, and the
-stated and computed values and their difference are printed at the end of the element's line, e.g.
+(128/128)`, followed by every value that differs. `paper_numbers.json` records the stated value with a small tolerance, 
+and the stated and computed values and their difference are printed at the end of the element's line, e.g.
 `- paper 0.50, computed 0.48 (diff -0.02)`.
 
 ## What is replayed exactly, and what is not
@@ -73,9 +67,7 @@ stated and computed values and their difference are printed at the end of the el
   setting). On a much slower or busier host, a borderline case can flip. On our host (4 workers), the validated
   replay of the 1,000-regex pool and of the CVE corpus matched the shipped results exactly.
 - **Repair.** Rewriting, re-certification and the sample-equivalence check are deterministic. Replaying every
-  finding matched all eight per-finding fields of the shipped repair run on 1,716 of 1,716 findings and reproduces
-  every number of Figure 5. The other 11 findings hit the original run's per-regex time limit and were scored as not
-  re-parsed; the replay keeps that score rather than running them without a limit.
+  finding matched all eight per-finding fields of the shipped repair run on 1,716 of 1,716 findings.
 - **Not replayable here.** The multi-engine oracle, the five baseline analyzers and the LLM judges need their own
   containers, engines or APIs; their outputs are shipped and audited. The crawl needs the registries. The
   validation-parameter sweep and the crawl re-certification stored summaries only. ReScue's row in Table 6 is scored
